@@ -1,6 +1,7 @@
 'use strict';
 const http = require('node:http');
 const { createApp } = require('./app');
+const { loadCatalogue } = require('./catalogue');
 
 // EHUB_API_KEYS: comma-separated "apiKey:venueId" pairs, one key per venue.
 // Example: EHUB_API_KEYS="k_live_abc:venue_1,k_live_def:venue_2"
@@ -17,8 +18,9 @@ if (require.main === module) {
   const keys = parseKeys(process.env.EHUB_API_KEYS);
   if (keys.size === 0) console.warn('EHUB_API_KEYS is empty: every request will be refused.');
   const port = Number(process.env.PORT || 3400);
-  http.createServer(createApp({ keys })).listen(port, () => {
-    console.log(`EHUB listening on :${port}`);
+  const games = loadCatalogue();
+  http.createServer(createApp({ keys, games })).listen(port, () => {
+    console.log(`EHUB listening on :${port} with ${games.size} enabled games`);
   });
 }
 

@@ -6,6 +6,7 @@ function createStore() {
   return {
     sessions: new Map(), // session id -> session
     events: new Map(), // session id -> [event, ...]
+    points: new Map(), // session id -> [award, ...] where award = { id, game_id, points, created_at }
     idem: new Map(), // "<venue>:<idempotency key>" -> { hash, status, body }
   };
 }

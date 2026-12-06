@@ -2,13 +2,11 @@
 const crypto = require('node:crypto');
 const { createStore } = require('./store');
 const { EVENT_TYPES, canTransition } = require('./transitions');
+const { fail } = require('./errors');
+const { recordGameResult, pointsSummary } = require('./points');
 
 const MAX_BODY_BYTES = 64 * 1024;
 const ETA_MAX_MINUTES = 600;
-
-function fail(status, code) {
-  return Object.assign(new Error(code), { status, code });
-}
 
 function json(res, status, body, headers = {}) {
   const data = JSON.stringify(body);
@@ -125,14 +123,15 @@ function recordEvent(store, session, body) {
   return { status: 201, body: { event, session } };
 }
 
-function createApp({ keys = new Map(), store = createStore() } = {}) {
+// games: Map of enabled game id -> game (see src/catalogue.js).
+function createApp({ keys = new Map(), store = createStore(), games = new Map() } = {}) {
   return async function handle(req, res) {
     try {
       const url = new URL(req.url, 'http://localhost');
       const path = url.pathname;
 
       if (req.method === 'GET' && path === '/healthz') return json(res, 200, { ok: true });
-      if (!path.startsWith('/v1/sessions')) throw fail(404, 'not_found');
+      if (!path.startsWith('/v1/')) throw fail(404, 'not_found');
 
       const venueId = venueFromAuth(keys, req.headers.authorization);
       if (!venueId) throw fail(401, 'unauthorized');
@@ -140,13 +139,20 @@ function createApp({ keys = new Map(), store = createStore() } = {}) {
       const isWrite = req.method === 'POST' || req.method === 'PATCH';
       const body = isWrite ? await readJson(req) : {};
 
+      if (path === '/v1/games') {
+        if (req.method !== 'GET') throw fail(405, 'method_not_allowed');
+        return json(res, 200, { games: [...games.values()] });
+      }
+
+      if (!path.startsWith('/v1/sessions')) throw fail(404, 'not_found');
+
       if (path === '/v1/sessions') {
         if (req.method !== 'POST') throw fail(405, 'method_not_allowed');
         const key = requireIdempotencyKey(req);
         return runIdempotent(store, venueId, key, req.method, path, body, res, () => createSession(store, venueId, body));
       }
 
-      const match = /^\/v1\/sessions\/(ses_[a-f0-9]{32})(\/events)?$/.exec(path);
+      const match = /^\/v1\/sessions\/(ses_[a-f0-9]{32})(\/events|\/game-results|\/points)?$/.exec(path);
       if (!match) throw fail(404, 'not_found');
 
       const session = store.sessions.get(match[1]);
@@ -164,8 +170,16 @@ function createApp({ keys = new Map(), store = createStore() } = {}) {
         throw fail(405, 'method_not_allowed');
       }
 
+      if (match[2] === '/points') {
+        if (req.method !== 'GET') throw fail(405, 'method_not_allowed');
+        return json(res, 200, pointsSummary(store, session));
+      }
+
       if (req.method !== 'POST') throw fail(405, 'method_not_allowed');
       const key = requireIdempotencyKey(req);
+      if (match[2] === '/game-results') {
+        return runIdempotent(store, venueId, key, req.method, path, body, res, () => recordGameResult(store, session, games, body));
+      }
       return runIdempotent(store, venueId, key, req.method, path, body, res, () => recordEvent(store, session, body));
     } catch (err) {
       if (err.status) return json(res, err.status, { error: err.code });
