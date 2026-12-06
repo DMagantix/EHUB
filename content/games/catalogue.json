@@ -1,0 +1,41 @@
+{
+  "version": 1,
+  "games": [
+    {
+      "id": "freecell",
+      "title": "FreeCell",
+      "path": "/games/freecell/FreecellJS.html",
+      "license": "MIT",
+      "license_file": "/LICENSES/freecell-mit.txt",
+      "source": "https://github.com/GitBrent/FreecellJS",
+      "expected_minutes": 8,
+      "points_cap": 200,
+      "points_win": 100,
+      "enabled": true
+    },
+    {
+      "id": "solitaire",
+      "title": "Solitaire",
+      "path": "/games/solitaire/index.html",
+      "license": "Apache-2.0",
+      "license_file": "/LICENSES/solitaire-apache-2.0.txt",
+      "source": "https://github.com/0xe1f/solitaire",
+      "expected_minutes": 8,
+      "points_cap": 200,
+      "points_win": 100,
+      "enabled": true
+    },
+    {
+      "id": "ludo",
+      "title": "Ludo",
+      "path": "/games/ludo/index.html",
+      "license": "MIT",
+      "license_file": "/LICENSES/ludo-mit.txt",
+      "source": "https://github.com/naemazam/online-ludo",
+      "expected_minutes": 10,
+      "points_cap": 200,
+      "points_win": 100,
+      "enabled": true
+    }
+  ]
+}
