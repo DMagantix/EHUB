@@ -1,0 +1,15 @@
+{
+  "name": "ehub",
+  "version": "0.1.0",
+  "description": "EHUB: Engage and Entertainment Hub. Wait-session API and content engine.",
+  "private": true,
+  "main": "src/server.js",
+  "scripts": {
+    "start": "node src/server.js",
+    "test": "node --test test/api.test.js test/webhook.test.js"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "license": "UNLICENSED"
+}
